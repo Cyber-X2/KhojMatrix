@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,html,os,re,shutil,base64
+import json,html,os,re,shutil,base64,hashlib
 from urllib.parse import quote
 root=Path(__file__).parent
 out=root/'site'
@@ -11,6 +11,8 @@ thumb_dir.mkdir(parents=True,exist_ok=True)
 for key,value in thumbs.items():
     (thumb_dir/(key+'.webp')).write_bytes(base64.b64decode(value['data'],validate=True))
 
+style_version=hashlib.sha256((out/'assets/style.css').read_bytes()).hexdigest()[:12]
+script_version=hashlib.sha256((out/'assets/app.js').read_bytes()).hexdigest()[:12]
 categories=list(dict.fromkeys(a['category'] for a in data))
 slug=lambda s:re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 esc=html.escape
@@ -19,7 +21,7 @@ def page(title,desc,content,depth=0,active='',kind='WebPage',path=''):
     site_url=os.environ.get('SITE_URL','').rstrip('/')
     canonical=f'<link rel="canonical" href="{esc(site_url+"/"+path)}">' if site_url else ''
     schema=json.dumps({'@context':'https://schema.org','@type':kind,'name':title,'description':desc,'inLanguage':'hi',**({'url':site_url+'/'+path} if site_url else {})},ensure_ascii=False)
-    return f'''<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | KhojMatrix</title><meta name="description" content="{esc(desc)}"><meta property="og:title" content="{esc(title)} | KhojMatrix"><meta property="og:description" content="{esc(desc)}"><meta name="theme-color" content="#0a1019">{canonical}<link rel="icon" href="{base}assets/favicon.svg"><link rel="stylesheet" href="{base}assets/style.css"><script type="application/ld+json">{schema}</script><script defer src="{base}assets/app.js"></script></head><body><header class="top"><div class="shell"><div class="topline"><a class="brand" href="{base}"><span class="mark">K</span><span>Khoj<em>Matrix</em></span></a><div class="top-actions"><form class="search" action="{base}" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" name="q" aria-label="Search articles" placeholder="Search topics, articles…"></form><button id="theme" type="button" class="icon-btn" aria-label="Enable light mode">☀</button></div></div><nav class="nav" aria-label="Main navigation"><a href="{base}" class="{'active' if active=='Home' else ''}">Home</a>{''.join(f'<a href="{base}categories/{slug(c)}/" class="{("active" if active==c else "")}">{esc(c)}</a>' for c in categories)}<a href="{base}tools/">Utilities</a></nav></div></header><main class="shell main">{content}</main><footer class="footer"><div class="shell footer-inner"><div><strong>KhojMatrix</strong> · Knowledge, Technology & Discovery</div><div><a href="{base}about/">About</a> &nbsp;·&nbsp; <a href="{base}privacy/">Privacy</a> &nbsp;·&nbsp; © 2026 KhojMatrix</div></div></footer></body></html>'''
+    return f'''<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | KhojMatrix</title><meta name="description" content="{esc(desc)}"><meta property="og:title" content="{esc(title)} | KhojMatrix"><meta property="og:description" content="{esc(desc)}"><meta name="theme-color" content="#0a1019">{canonical}<link rel="icon" href="{base}assets/favicon.svg"><link rel="stylesheet" href="{base}assets/style.css?v={style_version}"><script type="application/ld+json">{schema}</script><script defer src="{base}assets/app.js?v={script_version}"></script></head><body><header class="top"><div class="shell"><div class="topline"><a class="brand" href="{base}"><span class="mark">K</span><span>Khoj<em>Matrix</em></span></a><div class="top-actions"><form class="search" action="{base}" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" name="q" aria-label="Search articles" placeholder="Search topics, articles…"></form><button id="theme" type="button" class="icon-btn" aria-label="Enable light mode">☀</button></div></div><nav class="nav" aria-label="Main navigation"><a href="{base}" class="{'active' if active=='Home' else ''}">Home</a>{''.join(f'<a href="{base}categories/{slug(c)}/" class="{("active" if active==c else "")}">{esc(c)}</a>' for c in categories)}<a href="{base}tools/">Utilities</a></nav></div></header><main class="shell main">{content}</main><footer class="footer"><div class="shell footer-inner"><div><strong>KhojMatrix</strong> · Knowledge, Technology & Discovery</div><div><a href="{base}about/">About</a> &nbsp;·&nbsp; <a href="{base}privacy/">Privacy</a> &nbsp;·&nbsp; © 2026 KhojMatrix</div></div></footer></body></html>'''
 def write(path,body):
     p=out/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body,encoding='utf-8')
 def art(a,base,detail=False):
